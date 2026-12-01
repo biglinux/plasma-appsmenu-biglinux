@@ -69,7 +69,9 @@ T.ItemDelegate {
 
         let actions = Array.from(model.actionList);
         const favoriteActions = Tools.createFavoriteActions(
-            i18n, //i18n() function callback // qmllint disable unqualified
+            // BigLinux: the applet ships no catalog of its own, so these Kickoff
+            // strings are looked up in the catalog of the Kickoff they came from.
+            text => i18nd("plasma_applet_org.kde.plasma.kickoff", text), // qmllint disable unqualified
             root.view.model.favoritesModel,
             model.favoriteId,
         );

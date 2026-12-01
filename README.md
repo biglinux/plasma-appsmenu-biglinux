@@ -24,6 +24,7 @@ Every BigLinux-specific change on top of that base is marked with a
 | `KickoffListView.qml` | plain letter section headings, without the separator line |
 | `ApplicationsPage.qml` | "All Applications" entry hidden unless enabled, keyboard navigation skips it |
 | `BasePage.qml` | no vertical rule between sidebar and content |
+| `AbstractKickoffItemDelegate.qml` | favorite actions translated from Kickoff's catalog, since the applet ships none |
 | `ConfigGeneral.qml`, `config/main.xml` | `useSymbolicIcons` and `showAllApplications` options; BigLinux defaults (grid view, hover to switch category, app name only, no "New!" badges, `big-favicon-new` icon) |
 
 When rebasing, copy the upstream files over and re-apply the rows above.
