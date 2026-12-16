@@ -143,8 +143,7 @@ EmptyPage {
             width: view.availableWidth
         }
 
-        // Without switch-on-hover, it's possible for the selected category and the hovered category to be adjacent.
-        // When this happens, their highlights touch and look ugly without some artificial spacing added.
+        // BigLinux: no gap between categories while they switch on hover, the default here.
         spacing: root.isSidebar && !Plasmoid.configuration.switchCategoryOnHover ? Kirigami.Units.smallSpacing : 0
 
         section {
@@ -275,6 +274,7 @@ EmptyPage {
                 launchMatchTimer.triggered()
             }
         }
+
         // BigLinux: go straight to the next entry that can take the focus. The list
         // focuses an item as soon as it is current, and a hidden one loses it.
         function step(delta: int) {
@@ -286,7 +286,6 @@ EmptyPage {
                 currentIndex = index
             }
         }
-
 
         function focusCurrentItem(event, focusReason) {
             currentItem.forceActiveFocus(focusReason)

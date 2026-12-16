@@ -31,7 +31,7 @@ EmptyPage {
     readonly property var appletInterface: kickoff
 
     Layout.minimumWidth: implicitWidth
-    Layout.minimumHeight: implicitHeight
+    Layout.minimumHeight: root.calculateTotalHeightForContentHeight((normalPage.contentAreaItem as Item).implicitHeight)
 
     property alias normalPage: normalPage
     property bool blockingHoverFocus: true
