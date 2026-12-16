@@ -242,8 +242,9 @@ EmptyPage {
             const atRight = currentIndex % columns === (Application.layoutDirection == Qt.RightToLeft ? 0 : columns - 1)
             // at the end of a line
             const isTrailing = currentIndex % columns === columns - 1
-            // at bottom of a given column, not necessarily in the last row
-            let atBottom = currentIndex >= count - columns
+            // BigLinux: only the last row, so that Down still moves when the last
+            // row is shorter and has no item under the current one.
+            const atBottom = Math.floor(currentIndex / columns) === Math.floor((count - 1) / columns)
             // Implements the keyboard navigation described in https://www.w3.org/TR/wai-aria-practices-1.2/#grid
             if (count > 0 && (event.key == Qt.Key_Return || event.key == Qt.Key_Enter)) {
                 (root.currentItem as AbstractKickoffItemDelegate).action.triggered();
@@ -276,11 +277,11 @@ EmptyPage {
                         focusCurrentItem(event, Qt.TabFocusReason)
                     } break
                     case Qt.Key_Down: if (!atBottom) {
-                        moveCurrentIndexDown()
+                        currentIndex = Math.min(currentIndex + columns, count - 1)
                         focusCurrentItem(event, Qt.TabFocusReason)
                     } break
                     case Qt.Key_J: if (!atBottom && event.modifiers & Qt.ControlModifier) {
-                        moveCurrentIndexDown()
+                        currentIndex = Math.min(currentIndex + columns, count - 1)
                         focusCurrentItem(event, Qt.TabFocusReason)
                     } break
                     case Qt.Key_Home: if (event.modifiers === Qt.ControlModifier && currentIndex !== 0) {

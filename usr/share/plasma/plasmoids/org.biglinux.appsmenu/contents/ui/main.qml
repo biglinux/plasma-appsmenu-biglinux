@@ -142,8 +142,9 @@ PlasmoidItem {
     // of the header instead, so they are the focus-chain boundary.
     readonly property Item firstHeaderItem: header ? (paneSwap ? header.configureButton : header.avatar) : null
     readonly property Item lastHeaderItem: header ? (paneSwap ? header.avatar : header.configureButton) : null
-    readonly property Item firstCentralPane: paneSwap ? contentArea : sideBar
-    readonly property Item lastCentralPane: paneSwap ? sideBar : contentArea
+    // BigLinux: there is no sidebar while searching, so Tab goes to the results.
+    readonly property Item firstCentralPane: (paneSwap ? contentArea : sideBar) ?? contentArea
+    readonly property Item lastCentralPane: (paneSwap ? sideBar : contentArea) ?? contentArea
 
     readonly property Item dragSource: Item {
         id: dragSource // BUG 449426
