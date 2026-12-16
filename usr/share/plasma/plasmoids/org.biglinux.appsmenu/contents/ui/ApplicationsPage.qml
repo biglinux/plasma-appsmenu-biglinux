@@ -299,9 +299,9 @@ BasePage {
             }
         }
     }
-    // NormalPage doesn't get destroyed when deactivated, so the binding uses
+    // This page doesn't get destroyed when deactivated, so the binding uses
     // StackView.status and visible. This way the bindings are reset when
-    // NormalPage is Activated again.
+    // the page is Activated again.
     Binding {
         target: kickoff
         property: "sideBar"

@@ -81,12 +81,19 @@ EmptyPage {
         id: contentItemStackView
         focus: true
         movementTransitionsEnabled: true
-        implicitHeight: normalPage.implicitHeight + topPadding + bottomPadding
+        // BigLinux: the extra two and a half units keep the default popup height
+        // that the menu had with Kickoff's footer.
+        implicitHeight: normalPage.implicitHeight + Math.round(Kirigami.Units.gridUnit * 2.5) + topPadding + bottomPadding
         implicitWidth: normalPage.implicitWidth + leftPadding + rightPadding
         // Not using a component to prevent it from being destroyed
-        initialItem: NormalPage {
+        // BigLinux: there is a single page, without Kickoff's footer and its
+        // "Applications" and "Places" tabs.
+        initialItem: ApplicationsPage {
             id: normalPage
             objectName: "normalPage"
+            focus: true
+            // Kickoff takes this width from the tabs.
+            preferredSideBarWidth: Kirigami.Units.gridUnit * 13 + kickoff.backgroundMetrics.leftPadding
         }
 
         Component {
