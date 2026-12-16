@@ -57,30 +57,9 @@ BasePage {
         // BigLinux: "All Applications" is the second entry of the root model.
         // It is hidden unless the user turns it on, because the categories below
         // already cover the same apps.
+        hiddenIndex: Plasmoid.configuration.showAllApplications ? -1 : 1
         function indexIsValid(index: int): bool {
-            return index !== 1 || Plasmoid.configuration.showAllApplications
-        }
-
-        Keys.onDownPressed: event => {
-            let nextIndex = sideBar.currentIndex + 1
-            while (nextIndex < sideBar.count && !sideBar.indexIsValid(nextIndex)) {
-                nextIndex++
-            }
-            if (nextIndex < sideBar.count) {
-                sideBar.currentIndex = nextIndex
-            }
-            event.accepted = true
-        }
-
-        Keys.onUpPressed: event => {
-            let prevIndex = sideBar.currentIndex - 1
-            while (prevIndex >= 0 && !sideBar.indexIsValid(prevIndex)) {
-                prevIndex--
-            }
-            if (prevIndex >= 0) {
-                sideBar.currentIndex = prevIndex
-            }
-            event.accepted = true
+            return index !== hiddenIndex
         }
 
         delegate: KickoffListDelegate {
@@ -246,6 +225,9 @@ BasePage {
                 onHideSectionViewRequested: index => {
                     stackView.pop();
                     stackView.currentItem.view.positionViewAtIndex(index, ListView.Beginning);
+                    // Loading distant delegates can change the estimated scroll extent.
+                    // See also QTBUG-132454
+                    stackView.currentItem.view.positionViewAtIndex(index, ListView.Beginning);
                     stackView.currentItem.currentIndex = index;
                 }
             }
@@ -320,9 +302,9 @@ BasePage {
             }
         }
     }
-    // NormalPage doesn't get destroyed when deactivated, so the binding uses
+    // This page doesn't get destroyed when deactivated, so the binding uses
     // StackView.status and visible. This way the bindings are reset when
-    // NormalPage is Activated again.
+    // the page is Activated again.
     Binding {
         target: kickoff
         property: "sideBar"

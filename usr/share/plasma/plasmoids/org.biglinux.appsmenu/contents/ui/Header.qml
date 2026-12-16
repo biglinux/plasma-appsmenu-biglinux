@@ -44,6 +44,10 @@ PlasmaExtras.PlasmoidHeading {
 
     spacing: kickoff.backgroundMetrics.spacing
 
+    // BigLinux: typing while the focus is elsewhere in the header searches.
+    // Kickoff sets this on a layout that this header does not have.
+    Keys.forwardTo: searchField.activeFocus ? null : searchField
+
     function tabSetFocus(event, invertedTarget, normalTarget) {
         const reason = event.key === Qt.Key_Tab ? Qt.TabFocusReason : Qt.BacktabFocusReason
         if (kickoff.paneSwap) {
@@ -71,13 +75,35 @@ PlasmaExtras.PlasmoidHeading {
             Layout.maximumWidth: height
             Layout.leftMargin: kickoff.backgroundMetrics.leftPadding
 
-            source: kuser.faceIconUrl + "?timestamp=" + Date.now()
+            // The same file path is reused when the picture changes.
+            cache: false
+            source: kuser.faceIconUrl
+
+            // BigLinux: the applet ships no catalog, so this name is translated
+            // from Kickoff's.
+            text: i18ndc("plasma_applet_org.kde.plasma.kickoff", // qmllint disable unqualified
+                "@action:button icon-only, for tooltip/Accessible", "Open user settings")
+            name: kuser.fullName
+            onClicked: KCM.KCMLauncher.openSystemSettings("kcm_users")
+
+            // BigLinux: without these, Enter would reach the search field and
+            // launch the selected app, and Up would move the grid selection.
+            Keys.onEnterPressed: clicked()
+            Keys.onReturnPressed: clicked()
+            Keys.onUpPressed: event => {}
 
             Keys.onTabPressed: event => {
                 tabSetFocus(event, kickoff.firstCentralPane);
             }
+            // BigLinux: the header is the start of the chain, so go back to the panes.
             Keys.onBacktabPressed: event => {
-                tabSetFocus(event, nextItemInFocusChain());
+                tabSetFocus(event, nextItemInFocusChain(), kickoff.lastCentralPane);
+            }
+            Keys.onRightPressed: event => {
+                searchField.forceActiveFocus(Qt.TabFocusReason);
+            }
+            Keys.onDownPressed: event => {
+                (kickoff.sideBar ?? kickoff.contentArea)?.forceActiveFocus(Qt.TabFocusReason);
             }
 
             // MouseArea to manage hover events
@@ -157,6 +183,11 @@ PlasmaExtras.PlasmoidHeading {
             right: parent.right
         }
         LayoutMirroring.enabled: false
+        // BigLinux: nothing above the header, so keep Up away from the panes.
+        Keys.onUpPressed: event => {}
+        Keys.onDownPressed: event => {
+            kickoff.contentArea?.forceActiveFocus(Qt.TabFocusReason);
+        }
 
         PlasmaExtras.SearchField {
             id: searchField
@@ -175,7 +206,7 @@ PlasmaExtras.PlasmoidHeading {
             Connections {
                 target: kickoff
                 function onExpandedChanged() {
-                    if (kickoff.expanded) {
+                    if (!kickoff.expanded) {
                         searchField.clear()
                     }
                 }
@@ -197,8 +228,14 @@ PlasmaExtras.PlasmoidHeading {
             Keys.onTabPressed: event => {
                 tabSetFocus(event, nextItemInFocusChain(false));
             }
+            // BigLinux: with the panes swapped, the leave buttons come before
+            // the search field, so go back to the last of them.
             Keys.onBacktabPressed: event => {
-                tabSetFocus(event, nextItemInFocusChain());
+                if (kickoff.paneSwap) {
+                    configureButton.focusEnd(false)
+                } else {
+                    event.accepted = false
+                }
             }
             Keys.onLeftPressed: event => {
                 if (activeFocus) {
@@ -230,6 +267,8 @@ PlasmaExtras.PlasmoidHeading {
             Layout.leftMargin: kickoff.backgroundMetrics.leftPadding
 
             iconOnlyOverflowMenu: true
+            tabTarget: kickoff.paneSwap ? searchField : kickoff.firstCentralPane
+            backtabTarget: kickoff.paneSwap ? kickoff.lastCentralPane : null
 
             // Width the buttons may take before collapsing into the overflow menu.
             maximumWidth: root.width - nameAndIcon.width - searchField.Layout.leftMargin

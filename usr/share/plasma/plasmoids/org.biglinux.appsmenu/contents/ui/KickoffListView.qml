@@ -37,6 +37,9 @@ EmptyPage {
     property bool mainContentView: false
     property bool hasSectionView: false
 
+    // BigLinux: an entry the arrow keys must not land on.
+    property int hiddenIndex: -1
+
     /**
      * Request showing the section view
      */
@@ -140,8 +143,7 @@ EmptyPage {
             width: view.availableWidth
         }
 
-        // Without switch-on-hover, it's possible for the selected category and the hovered category to be adjacent.
-        // When this happens, their highlights touch and look ugly without some artificial spacing added.
+        // BigLinux: no gap between categories while they switch on hover, the default here.
         spacing: root.isSidebar && !Plasmoid.configuration.switchCategoryOnHover ? Kirigami.Units.smallSpacing : 0
 
         section {
@@ -273,6 +275,18 @@ EmptyPage {
             }
         }
 
+        // BigLinux: go straight to the next entry that can take the focus. The list
+        // focuses an item as soon as it is current, and a hidden one loses it.
+        function step(delta: int) {
+            let index = currentIndex + delta
+            while (index === root.hiddenIndex || (itemAtIndex(index) as AbstractKickoffItemDelegate)?.isSeparator) {
+                index += delta
+            }
+            if (index >= 0 && index < count) {
+                currentIndex = index
+            }
+        }
+
         function focusCurrentItem(event, focusReason) {
             currentItem.forceActiveFocus(focusReason)
             positionViewAtIndex(currentIndex, ListView.Contain)
@@ -295,29 +309,19 @@ EmptyPage {
             if (count >= 1 || (kickoff.runnerModel.querying && [Qt.Key_Return, Qt.Key_Enter].includes(event.key))) {
                 switch (event.key) {
                     case Qt.Key_Up: if (!atFirst) {
-                        decrementCurrentIndex()
-
-                        if ((currentItem as AbstractKickoffItemDelegate)?.isSeparator) {
-                            decrementCurrentIndex()
-                        }
-
+                        step(-1)
                         focusCurrentItem(event, Qt.BacktabFocusReason)
                     } break
                     case Qt.Key_K: if (!atFirst && event.modifiers & Qt.ControlModifier) {
-                        decrementCurrentIndex()
+                        step(-1)
                         focusCurrentItem(event, Qt.BacktabFocusReason)
                     } break
                     case Qt.Key_Down: if (!atLast) {
-                        incrementCurrentIndex()
-
-                        if ((currentItem as AbstractKickoffItemDelegate)?.isSeparator) {
-                            incrementCurrentIndex()
-                        }
-
+                        step(1)
                         focusCurrentItem(event, Qt.TabFocusReason)
                     } break
                     case Qt.Key_J: if (!atLast && event.modifiers & Qt.ControlModifier) {
-                        incrementCurrentIndex()
+                        step(1)
                         focusCurrentItem(event, Qt.TabFocusReason)
                     } break
                     case Qt.Key_Home: if (!atFirst) {

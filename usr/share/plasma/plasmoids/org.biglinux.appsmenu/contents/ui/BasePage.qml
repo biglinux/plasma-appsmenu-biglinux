@@ -22,6 +22,12 @@ FocusScope {
 
     property real preferredSideBarWidth: implicitSideBarWidth
     property real preferredSideBarHeight: implicitSideBarHeight
+    // default for first run, to fit everything on the default sidebar
+    // Plasma only resizes based on implicit size on first run
+    property real initialSideBarHeight: {
+        const sB = sideBarLoader.item as KickoffListView
+        return sB.calculateTotalHeightForContentHeight(sB.view.contentHeight)
+    }
 
     property alias sideBarComponent: sideBarLoader.sourceComponent
     property alias sideBarItem: sideBarLoader.item
@@ -32,7 +38,12 @@ FocusScope {
     property alias implicitSideBarHeight: sideBarLoader.implicitHeight
 
     implicitWidth: preferredSideBarWidth + separator.implicitWidth + contentAreaLoader.implicitWidth
-    implicitHeight: Math.max(preferredSideBarHeight, contentAreaLoader.implicitHeight)
+    implicitHeight: Math.max(preferredSideBarHeight, contentAreaLoader.implicitHeight, Math.min(initialSideBarHeight, Math.round(Screen.desktopAvailableHeight * 0.75)))
+
+    Component.onCompleted: {
+        // break binding so later category changes on first run don't change kickoff's size
+        initialSideBarHeight = initialSideBarHeight
+    }
 
     TriangleMouseFilter {
         id: sideBarFilter
@@ -50,9 +61,10 @@ FocusScope {
         Loader {
             id: sideBarLoader
             anchors.fill: parent
-            // When positioned after the content area, Tab should go to the start of the footer focus chain
+            // When positioned after the content area, Tab should go to the start of the focus chain
+            // BigLinux: there is no footer, so the chain goes back to the header.
             Keys.onTabPressed: event => {
-                (kickoff.paneSwap ? kickoff.footer.nextItemInFocusChain() : contentAreaLoader)
+                (kickoff.paneSwap ? kickoff.firstHeaderItem : contentAreaLoader)
                     .forceActiveFocus(Qt.TabFocusReason);
             }
             Keys.onBacktabPressed: event => {
@@ -73,10 +85,8 @@ FocusScope {
                 kickoff.header.nextItemInFocusChain()
                     .forceActiveFocus(Qt.BacktabFocusReason);
             }
-            Keys.onDownPressed: event => {
-                (kickoff.paneSwap ? kickoff.footer.leaveButtons.nextItemInFocusChain() : kickoff.footer.tabBar)
-                    .forceActiveFocus(Qt.TabFocusReason);
-            }
+            // BigLinux: nothing below the panes, so the focus stays where it is.
+            Keys.onDownPressed: event => {}
         }
     }
     KSvg.SvgItem {
@@ -104,9 +114,10 @@ FocusScope {
             bottom: parent.bottom
         }
         LayoutMirroring.enabled: kickoff.sideBarOnRight
-        // When positioned after the sidebar, Tab should go to the start of the footer focus chain
+        // When positioned after the sidebar, Tab should go to the start of the focus chain
+        // BigLinux: there is no footer, so the chain goes back to the header.
         Keys.onTabPressed: event => {
-            (kickoff.paneSwap ? sideBarLoader : kickoff.footer.nextItemInFocusChain())
+            (kickoff.paneSwap ? sideBarLoader : kickoff.firstHeaderItem)
                 .forceActiveFocus(Qt.TabFocusReason)
         }
         Keys.onBacktabPressed: event => {
@@ -126,9 +137,7 @@ FocusScope {
         Keys.onUpPressed: event => {
             kickoff.searchField.forceActiveFocus(Qt.BacktabFocusReason);
         }
-        Keys.onDownPressed: event => {
-            (kickoff.paneSwap ? kickoff.footer.tabBar : kickoff.footer.leaveButtons.nextItemInFocusChain())
-                .forceActiveFocus(Qt.TabFocusReason)
-        }
+        // BigLinux: see the sidebar above.
+        Keys.onDownPressed: event => {}
     }
 }

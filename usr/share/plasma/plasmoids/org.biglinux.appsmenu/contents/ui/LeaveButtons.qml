@@ -27,6 +27,30 @@ RowLayout {
     // kept icon-only.
     property bool iconOnlyOverflowMenu: false
 
+    // BigLinux: where Tab goes after the last button.
+    property Item tabTarget: kickoff.firstHeaderItem
+
+    // BigLinux: where Shift+Tab goes from the first button, when not to the item before.
+    property Item backtabTarget: null
+
+    // BigLinux: the header uses the whole row as a focus-chain target. With the
+    // panes swapped, Tab enters it at its first button, otherwise Shift+Tab
+    // enters it at its last one.
+    onActiveFocusChanged: if (activeFocus) {
+        focusEnd(kickoff.paneSwap)
+    }
+
+    function focusEnd(first: bool): void {
+        const overflow = __layout.collapseOverflowMenuButton ? overflowMenuButtonIconOnly : overflowMenuButtonTextBesideIcon
+        let button = overflow
+        if (first && !__layout.collapseActionButtons && buttonRepeater.count > 0) {
+            button = buttonRepeater.itemAt(0)
+        } else if (!__layout.overflowMenuButtonIsVisible) {
+            button = buttonRepeater.itemAt(buttonRepeater.count - 1)
+        }
+        button?.forceActiveFocus(first ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+    }
+
     // When all actions are configured as primary, none of them should be
     // hidden into the overflow menu as long as the available space allows
     // it.
@@ -137,7 +161,14 @@ RowLayout {
 
                 Keys.onTabPressed: event => {
                     if (index === buttonRepeater.count - 1 && !root.__layout.overflowMenuButtonIsVisible) {
-                        kickoff.firstHeaderItem.forceActiveFocus(Qt.TabFocusReason)
+                        root.tabTarget?.forceActiveFocus(Qt.TabFocusReason)
+                    } else {
+                        event.accepted = false
+                    }
+                }
+                Keys.onBacktabPressed: event => {
+                    if (index === 0 && root.backtabTarget) {
+                        root.backtabTarget.forceActiveFocus(Qt.BacktabFocusReason)
                     } else {
                         event.accepted = false
                     }
@@ -178,7 +209,14 @@ RowLayout {
         // Make it look pressed while the menu is open
         down: contextMenu.status === PlasmaExtras.Menu.Open || pressed
         Keys.onTabPressed: event => {
-            kickoff.firstHeaderItem.forceActiveFocus(Qt.TabFocusReason);
+            root.tabTarget?.forceActiveFocus(Qt.TabFocusReason);
+        }
+        Keys.onBacktabPressed: event => {
+            if ((root.__layout.collapseActionButtons || buttonRepeater.count === 0) && root.backtabTarget) {
+                root.backtabTarget.forceActiveFocus(Qt.BacktabFocusReason)
+            } else {
+                event.accepted = false
+            }
         }
         Keys.onLeftPressed: event => {
             if (!mirrored) {
@@ -190,10 +228,15 @@ RowLayout {
                 nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
             }
         }
-        onPressed: {
+        function openMenu(): void {
             contextMenu.visualParent = this;
             contextMenu.openRelative();
         }
+        onPressed: openMenu()
+        // BigLinux: without these, Enter would reach the search field and
+        // launch the selected app.
+        Keys.onEnterPressed: openMenu()
+        Keys.onReturnPressed: openMenu()
     }
 
     OverflowMenuButton {
